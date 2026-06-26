@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predictable Trading UIs for Front Office with LLMs</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css" />
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+    :root {
+      --bg: #0a0d13; --bg2: #11161f; --panel: #11161f; --border: #232b3a;
+      --text: #e9eef6; --muted: #8893a6; --accent: #35e0c1; --pos: #16c784; --neg: #ea3943;
+      --grid: rgba(255,255,255,0.025);
+    }
+    :root[data-theme="light"] {
+      --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --border: #e2e8f0;
+      --text: #0f1724; --muted: #5a6678; --accent: #0d9488; --pos: #0a9d6b; --neg: #d62f3b;
+      --grid: rgba(15,23,36,0.035);
+    }
+
+    html, .reveal-viewport { background: var(--bg) !important; }
+    /* faint terminal grid */
+    .reveal-viewport {
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px) !important;
+      background-size: 44px 44px !important;
+    }
+    .reveal { font-family: "Inter", system-ui, sans-serif; color: var(--text); }
+    .reveal h1, .reveal h2, .reveal h3 { color: var(--text); letter-spacing:-0.015em; font-weight:700; }
+    .reveal h1 { font-size: 2.2em; font-weight:800; }
+    .reveal h2 {
+      display:inline-block; padding-bottom:0.18em; margin-bottom:0.55em;
+      border-bottom: 3px solid var(--accent);
+    }
+    .reveal em { color: var(--accent); font-style: normal; font-weight:600; }
+    .reveal a { color: var(--accent); }
+    .reveal code { font-family:"JetBrains Mono", ui-monospace, monospace; }
+    .reveal pre { box-shadow: none; width: 92%; margin: 18px auto; font-size: 0.56em; line-height: 1.5; }
+    .reveal pre code {
+      display: block;
+      white-space: pre;
+      overflow-x: auto;
+      max-height: none;
+      border-radius: 10px;
+      line-height: 1.65;
+      padding: 16px 18px;
+      background:#0d1320; color:#cdd9ec; border:1px solid #20283a;
+    }
+    .cols .reveal pre, .cols pre { width: 100%; margin: 12px 0; }
+    .bad { color: var(--neg); font-weight:600; }
+    .good { color: var(--accent); font-weight:600; }
+    .cols { display:flex; gap:26px; justify-content:center; align-items:stretch; margin-top:18px; }
+    .cols > div { flex:1; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px 22px; text-align:left; }
+    .cols h3 { margin:0 0 8px; font-size:0.82em; }
+    .cols ul { font-size:0.7em; margin:0; padding-left:1.1em; line-height:1.7; }
+    .three { display:flex; gap:20px; justify-content:center; margin-top:26px; }
+    .three div { flex:1; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px 22px; min-width:150px; }
+    .three h3 { font-size:0.92em; }
+    .brandmark { letter-spacing:0.06em; font-weight:800; font-size:0.95em; }
+    .brandmark .d { color: var(--accent); }
+    .muted { color: var(--muted); font-size:0.72em; }
+    .tok-bad { color: var(--neg); font-family:"JetBrains Mono", monospace; }
+    .tok-good { color: var(--accent); font-family:"JetBrains Mono", monospace; }
+    .pill { display:inline-block; border:1px solid var(--border); border-radius:999px; padding:5px 14px; font-size:0.6em; font-family:"JetBrains Mono", monospace; color:var(--muted); letter-spacing:0.06em; }
+    /* theme toggle */
+    #themeBtn {
+      position: fixed; top: 14px; right: 16px; z-index: 60;
+      font-family:"JetBrains Mono", monospace; font-size: 13px;
+      color: var(--muted); background: var(--panel);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 14px; cursor: pointer;
+    }
+    #themeBtn:hover { color: var(--text); border-color: var(--accent); }
+  </style>
+</head>
+<body>
+<button id="themeBtn" aria-label="Toggle light or dark mode">☀ Light</button>
+<div class="reveal"><div class="slides">
+
+  <!-- 1 -->
+  <section>
+    <p class="brandmark"><span class="d">◆</span> Front Office UI Engineering Labs</p>
+    <h1>Predictable Trading UIs</h1>
+    <h3>Building Front-Office tools with an LLM inside — safely</h3>
+    <p class="good">The LLM proposes the UI. You own the truth.</p>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2>The dream</h2>
+    <p>An app where a trader just <em>describes</em> the tool they need…</p>
+    <pre><code>"Build a EUR/USD dashboard with my positions,
+ live P&amp;L, and a quick-trade ticket."</code></pre>
+    <p>…and the UI builds itself.</p>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2>Claude builds a <em>beautiful</em> dashboard</h2>
+    <p>The output looks production-ready. <span class="bad">That's exactly the trap.</span></p>
+    <div class="three">
+      <div><h3 class="bad">Numbers you can't trust</h3><p class="muted">headline P&amp;L doesn't reconcile; metrics invented</p></div>
+      <div><h3 class="bad">No enforceable state</h3><p class="muted">"Sell" fires with no quote behind it</p></div>
+      <div><h3 class="bad">Different every run</h3><p class="muted">can't test, review, or certify it</p></div>
+    </div>
+    <p class="muted">It's not an aesthetics problem. It's a trust problem.</p>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2>Same prompt. Two engines.</h2>
+    <div class="cols">
+      <div>
+        <h3 class="bad">Raw LLM → HTML</h3>
+        <ul>
+          <li>model authors the whole page</li>
+          <li>numbers written into the markup</li>
+          <li>buttons run inline onclick</li>
+          <li>regenerate → a different page</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="good">json-render + xstate</h3>
+        <ul>
+          <li>model emits a typed JSON spec</li>
+          <li>your renderer draws vetted components</li>
+          <li>numbers bound to the data layer</li>
+          <li>same spec → the same UI, always</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted">Both look good. Only one is safe to put in front of a trader.</p>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <h2>Live demo</h2>
+    <p><a href="http://localhost:5173" style="color:var(--accent)">localhost:5173</a></p>
+    <p class="muted">toggle Raw ↔ json-render · open “what the LLM produced”</p>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <h2>What you just saw</h2>
+    <div class="cols">
+      <div>
+        <h3 class="bad">HTML page</h3>
+        <ul>
+          <li><span class="tok-bad">≈1,400 tokens</span> — and changes each run</li>
+          <li>headline P&amp;L <span class="bad">+$63,400</span> ≠ book <span class="bad">+$50,100</span></li>
+          <li>“Sharpe 2.41” — <span class="bad">invented</span></li>
+          <li>Sell fires on inline onclick, no state</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="good">JSON spec</h3>
+        <ul>
+          <li><span class="tok-good">≈430 tokens</span>, typed, identical each run</li>
+          <li>every figure bound to the data layer</li>
+          <li>nothing invented — catalog + zod</li>
+          <li>Fill impossible until a quote exists</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <h2>json-render: structure, not markup</h2>
+    <p>The model emits a small spec of <em>what</em>, never <em>how</em>:</p>
+    <pre><code>{ "type": "Kpi",         "props": { "source": "netPnl" } }
+{ "type": "OrderTicket", "props": { "pair": "EUR/USD" } }</code></pre>
+    <p class="muted">It references your catalog and your data — it can’t hand-write a number.</p>
+  </section>
+
+  <!-- 7b: the two emitted artifacts -->
+  <section>
+    <h2>The model emits two artifacts — both data</h2>
+    <div class="cols">
+      <div>
+        <h3 class="good">UI spec · json-render</h3>
+        <p class="muted" style="margin-top:-2px">what to draw</p>
+        <pre><code>{ "type": "Kpi",
+  "props": { "source": "netPnl" } }
+
+{ "type": "OrderTicket",
+  "props": { "pair": "EUR/USD" } }</code></pre>
+      </div>
+      <div>
+        <h3 class="good">State machine · xstate</h3>
+        <p class="muted" style="margin-top:-2px">how it behaves</p>
+        <pre><code>"Quoted": {
+  "on": {
+    "FILL":  { "target": "Filled" },
+    "QUOTE": { "target": "Quoting" }
+  }
+}</code></pre>
+      </div>
+    </div>
+    <p class="muted">Neither is hand-written code. Both are typed JSON you <span class="good">validate, diff, and certify</span> — and <code>FILL</code> exists only under <code>Quoted</code>.</p>
+    <p class="muted" style="font-size:0.62em">▶ live in the demo — offline statechart + inspection-event log, with an “Open in Stately ↗” pop-out</p>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <h2>Your renderer owns the look</h2>
+    <p>One spec node → one <strong>vetted, on-brand</strong> React component.</p>
+    <p>Design system, formatting, accessibility, theming — decided <span class="good">once</span>, by you.</p>
+    <p class="muted">The model can’t reach the pixels.</p>
+  </section>
+
+  <!-- 9 -->
+  <section>
+    <h2>zod catalog = the guardrail</h2>
+    <pre><code>const catalog = {
+  Kpi:         { source: z.string() },
+  OrderTicket: { pair:   z.string() },
+  // …the only components that exist
+}</code></pre>
+    <p>Off-catalog component or bad props ⇒ <span class="bad">rejected before render.</span></p>
+  </section>
+
+  <!-- 10 -->
+  <section>
+    <h2>Numbers come from data, not the model</h2>
+    <pre><code>Kpi source="netPnl"  →  desk.kpis.netPnl  →  +$50,100</code></pre>
+    <p>The LLM picks <em>which</em> figure to show.</p>
+    <p class="good">Your data layer decides what it actually is.</p>
+  </section>
+
+  <!-- 11 -->
+  <section>
+    <h2>xstate defines the app’s states</h2>
+    <pre><code>Idle → Quoting → Quoted → Filled</code></pre>
+    <p>The ticket can only fire events its current state allows.</p>
+    <p>“Fill before a quote” isn’t handled — it’s <span class="bad">impossible.</span></p>
+  </section>
+
+  <!-- 12 -->
+  <section>
+    <h2>The pattern</h2>
+    <p>LLM proposes <em>structure</em>.</p>
+    <p>You own <em>components</em>, <em>data</em>, and <em>state</em>.</p>
+    <h3 class="good">Orchestrator, not author.</h3>
+    <p class="pill">xstate · json-render · zod</p>
+  </section>
+
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script>Reveal.initialize({ hash: true, transition: "slide" });</script>
+<script>
+  (function () {
+    var btn = document.getElementById("themeBtn");
+    var root = document.documentElement;
+    btn.addEventListener("click", function () {
+      var light = root.getAttribute("data-theme") === "light";
+      root.setAttribute("data-theme", light ? "dark" : "light");
+      btn.textContent = light ? "☀ Light" : "☾ Dark";
+    });
+  })();
+</script>
+</body>
+</html>
